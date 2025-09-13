@@ -1,0 +1,6 @@
+buat enveronment:
+    python -m venv venv
+masuk enveronmen: 
+    venv\Scripts\activate
+install depedensi:
+    pip install -r requirements.txt
