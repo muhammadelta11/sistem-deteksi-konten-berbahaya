@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manajemen User - Pemindai Domain</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background-color: #f8f9fa; }
+        .logout-btn { padding: 8px 12px; background-color: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; text-decoration: none;}
+        .users-table { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .users-table table { width: 100%; border-collapse: collapse; }
+        .users-table th, .users-table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        .users-table th { background-color: #f8f9fa; font-weight: bold; }
+        .users-table tr:hover { background-color: #f8f9fa; }
+        .info-message { background: #d1ecf1; color: #0c5460; padding: 15px; border-radius: 5px; margin-bottom: 20px; border-left: 4px solid #17a2b8; }
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .status-active { background: #28a745; color: white; }
+        .status-inactive { background: #dc3545; color: white; }
+        .role-badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .role-admin { background: #007bff; color: white; }
+        .role-client { background: #17a2b8; color: white; }
+        .role-user { background: #6c757d; color: white; }
+        .action-btn { padding: 4px 8px; border: none; border-radius: 3px; cursor: pointer; font-size: 12px; margin-right: 5px; text-decoration: none; display: inline-block; }
+        .btn-edit { background: #ffc107; color: black; }
+        .btn-delete { background: #dc3545; color: white; }
+        .btn-reset { background: #17a2b8; color: white; }
+        .btn-create { background: #28a745; color: white; padding: 10px 15px; font-size: 14px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <!-- Main Navigation Menu -->
+    <nav style="background: #343a40; color: white; padding: 15px 0; margin-bottom: 30px; border-radius: 8px;">
+        <div style="max-width: 1200px; margin: 0 auto; padding: 0 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; gap: 20px; align-items: center;">
+                    <a href="{% url 'scanner:scanner_page' %}" style="color: white; text-decoration: none; font-weight: bold; font-size: 18px;">🔍 Pemindai Domain</a>
+                    <a href="{% url 'scanner:dashboard' %}" style="color: white; text-decoration: none;">📊 Dashboard Peringkat</a>
+                    <a href="{% url 'scanner:config' %}" style="color: white; text-decoration: none;">⚙️ Konfigurasi</a>
+                    <a href="{% url 'scanner:audit' %}" style="color: white; text-decoration: none;">🛡️ Audit Log</a>
+                    <a href="{% url 'scanner:users' %}" style="color: #007bff; text-decoration: none; font-weight: bold;">👤 Manajemen User</a>
+                    <a href="{% url 'scanner:profile' %}" style="color: white; text-decoration: none;">👤 Profile</a>
+                </div>
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <span style="font-size: 14px;">Login sebagai: <strong>{{ username }}</strong> ({{ organization }})</span>
+                    <form method="post" action="{% url 'scanner:logout' %}" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="logout-btn" style="background: #dc3545; color: white; padding: 8px 12px; border: none; border-radius: 4px; font-size: 14px; cursor: pointer;">Logout</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <h1>👤 Manajemen Pengguna</h1>
+
+    <div class="info-message">
+        Kelola semua pengguna sistem deteksi SEO poisoning. Gunakan tombol di bawah untuk menambah user baru atau mengelola user yang ada.
+    </div>
+
+    <a href="{% url 'scanner:user_create' %}" class="action-btn btn-create">➕ Tambah User Baru</a>
+
+    {% if all_users %}
+    <div class="users-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Instansi</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>API Key</th>
+                    <th>Terakhir Login</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in all_users %}
+                <tr>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email|default:"-" }}</td>
+                    <td>{{ user.organization_name|default:"-" }}</td>
+                    <td>
+                        {% if user.is_superuser %}
+                            <span class="role-badge role-admin">Super Admin</span>
+                        {% elif user.is_staff %}
+                            <span class="role-badge role-client">Client</span>
+                        {% else %}
+                            <span class="role-badge role-user">User</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if user.is_active %}
+                            <span class="status-badge status-active">Aktif</span>
+                        {% else %}
+                            <span class="status-badge status-inactive">Non-Aktif</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if user.user_api_key %}
+                            <span style="color: #28a745;">✅</span>
+                        {% else %}
+                            <span style="color: #dc3545;">❌</span>
+                        {% endif %}
+                    </td>
+                    <td>{% if user.last_login %}{{ user.last_login|date:"d/m/Y H:i" }}{% else %}-{% endif %}</td>
+                    <td>
+                        <a href="{% url 'scanner:user_edit' user.id %}" class="action-btn btn-edit">✏️ Edit</a>
+                        <a href="{% url 'scanner:user_reset_password' user.id %}" class="action-btn btn-reset">🔑 Reset Password</a>
+                        <a href="{% url 'scanner:user_delete' user.id %}" class="action-btn btn-delete" onclick="return confirm('Apakah Anda yakin ingin menghapus user {{ user.username }}?')">🗑️ Hapus</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="info-message">
+        Tidak ada pengguna yang terdaftar dalam sistem.
+    </div>
+    {% endif %}
+
+
+</body>
+</html>

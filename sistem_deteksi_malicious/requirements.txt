@@ -1,0 +1,15 @@
+Django==5.2.7
+djangorestframework
+pandas
+joblib
+serpapi-google-search-results
+requests
+beautifulsoup4
+whois
+urllib3
+selenium
+python-dotenv
+selenium-wire
+networkx
+python-jose
+bcrypt==3.2.2
